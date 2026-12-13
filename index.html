@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎲 Рулетка Судьбы — Генератор Персонажа</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(ellipse at center, #1a1a2e 0%, #0f0f1a 100%);
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+    background: linear-gradient(90deg, #ffd700, #ff6b6b, #a855f7, #ffd700);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shine 4s linear infinite;
+    text-align: center;
+    margin-bottom: 5px;
+    text-shadow: 0 0 30px rgba(255,215,0,0.3);
+  }
+
+  @keyframes shine {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 300% 50%; }
+  }
+
+  .subtitle {
+    color: #888;
+    font-size: 0.95rem;
+    margin-bottom: 25px;
+    text-align: center;
+  }
+
+  .roulette-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 800px;
+  }
+
+  .wheel-wrapper {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin-bottom: 25px;
+  }
+
+  .wheel {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 6px solid #ffd700;
+    box-shadow: 0 0 40px rgba(255,215,0,0.4), inset 0 0 30px rgba(0,0,0,0.6);
+    background: conic-gradient(
+      #ff6b6b 0deg 45deg, #ffd93d 45deg 90deg,
+      #6bcb77 90deg 135deg, #4d96ff 135deg 180deg,
+      #a855f7 180deg 225deg, #ff6b6b 225deg 270deg,
+      #ffd93d 270deg 315deg, #6bcb77 315deg 360deg
+    );
+    transition: transform 4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .wheel.spinning {
+    animation: spinGlow 0.3s ease-in-out infinite alternate;
+  }
+
+  @keyframes spinGlow {
+    from { box-shadow: 0 0 40px rgba(255,215,0,0.4), inset 0 0 30px rgba(0,0,0,0.6); }
+    to { box-shadow: 0 0 80px rgba(255,215,0,0.9), inset 0 0 30px rgba(0,0,0,0.6); }
+  }
+
+  .pointer {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 24px solid #ffd700;
+    filter: drop-shadow(0 0 6px rgba(255,215,0,0.8));
+    z-index: 2;
+  }
+
+  .wheel-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #2a2a3e, #0f0f1a);
+    border: 3px solid #ffd700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    z-index: 2;
+  }
+
+  #spinBtn {
+    padding: 16px 50px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: #0f0f1a;
+    background: linear-gradient(135deg, #ffd700, #ffb800);
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 5px 25px rgba(255,215,0,0.5);
+    transition: all 0.25s;
+    text-transform: uppercase;
+  }
+
+  #spinBtn:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 35px rgba(255,215,0,0.8);
+  }
+
+  #spinBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .result-card {
+    margin-top: 30px;
+    width: 100%;
+    max-width: 800px;
+    background: linear-gradient(145deg, #1c1c30, #14141f);
+    border: 1px solid rgba(255,215,0,0.25);
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.5);
+    display: none;
+    animation: fadeUp 0.6s ease;
+  }
+
+  .result-card.show { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .char-name {
+    font-size: 1.8rem;
+    text-align: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px dashed rgba(255,215,0,0.3);
+    background: linear-gradient(90deg, #ffd700, #ff9e6b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+  }
+
+  .stat-item {
+    background: rgba(255,255,255,0.04);
+    border-left: 4px solid #ffd700;
+    border-radius: 10px;
+    padding: 12px 15px;
+    transition: all 0.25s;
+    animation: fadeUp 0.5s ease backwards;
+  }
+
+  .stat-item:hover {
+    background: rgba(255,215,0,0.1);
+    transform: translateX(5px);
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #888;
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #fff;
+  }
+
+  .stat-value .emoji { margin-right: 6px; }
+
+  .rarity-common    { color: #9e9e9e !important; }
+  .rarity-uncommon  { color: #4ade80 !important; }
+  .rarity-rare      { color: #60a5fa !important; }
+  .rarity-epic      { color: #c084fc !important; }
+  .rarity-legendary { color: #ffb800 !important; }
+  .rarity-divine    { color: #ff5e5e !important; text-shadow: 0 0 12px rgba(255,94,94,0.7); }
+
+  .power-bar-wrap {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .power-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #aaa;
+    margin-bottom: 6px;
+  }
+
+  .power-bar-bg {
+    height: 14px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .power-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #6bcb77, #ffd93d, #ff6b6b);
+    transition: width 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .redo-hint {
+    text-align: center;
+    color: #666;
+    font-size: 0.85rem;
+    margin-top: 18px;
+  }
+
+  @media (max-width: 500px) {
+    h1 { font-size: 1.6rem; }
+    .wheel-wrapper { width: 170px; height: 170px; }
+    #spinBtn { padding: 14px 35px; font-size: 1.1rem; }
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <h1>🎲 Рулетка Судьбы</h1>
+  <p class="subtitle">Крути колесо — узнай, кем ты станешь в этом мире</p>
+
+  <div class="roulette-container">
+    <div class="wheel-wrapper">
+      <div class="pointer"></div>
+      <div class="wheel" id="wheel"></div>
+      <div class="wheel-center">🎰</div>
+    </div>
+    <button id="spinBtn">Крутить рулетку</button>
+
+    <div class="result-card" id="resultCard">
+      <div class="char-name" id="charName">—</div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="power-bar-wrap">
+        <div class="power-bar-label">
+          <span>⚡ Общая сила персонажа</span>
+          <span id="powerText">0%</span>
+        </div>
+        <div class="power-bar-bg">
+          <div class="power-bar-fill" id="powerFill"></div>
+        </div>
+      </div>
+      <p class="redo-hint">Не понравилось? Крути ещё — судьба переменчива 😉</p>
+    </div>
+  </div>
+
+<script>
+const races = [
+  { emoji: "🧑", name: "Человек",      desc: "Универсал без слабых мест" },
+  { emoji: "🧝", name: "Эльф",         desc: "Древний народ лесов" },
+  { emoji: "🧝‍♀️", name: "Высший эльф", desc: "Магия в крови" },
+  { emoji: "🧔", name: "Дварф",        desc: "Камень и пиво" },
+  { emoji: "👹", name: "Орк",          desc: "Сила и ярость" },
+  { emoji: "🧌", name: "Тролль",       desc: "Живучий гигант" },
+  { emoji: "🧛", name: "Вампир",       desc: "Ночь — его стихия" },
+  { emoji: "🐺", name: "Оборотень",    desc: "Две формы — одна судьба" },
+  { emoji: "🧚", name: "Фея",          desc: "Хрупкая, но смертоносная" },
+  { emoji: "👻", name: "Призрак",      desc: "Между мирами" },
+  { emoji: "🐉", name: "Драконорождённый", desc: "Пламя в венах" },
+  { emoji: "🤖", name: "Механоид",     desc: "Сталь и логика" },
+  { emoji: "🐟", name: "Тритон",       desc: "Хозяин глубин" },
+  { emoji: "🦅", name: "Авариан",      desc: "Небо — его дом" },
+  { emoji: "🦴", name: "Скелет",       desc: "Смерть — не помеха" },
+  { emoji: "🌑", name: "Тёмный эльф",  desc: "Изгнанник подземелий" },
+  { emoji: "🌿", name: "Дриада",       desc: "Дух живого леса" },
+  { emoji: "⚡", name: "Элементаль",   desc: "Воплощение стихии" },
+];
+
+const abilities = [
+  { emoji: "🧙", name: "Маг",              desc: "Повелитель тайных знаний" },
+  { emoji: "⚔️", name: "Воин",            desc: "Мастер клинка и щита" },
+  { emoji: "🏹", name: "Лучник",          desc: "Смерть с расстояния" },
+  { emoji: "🗡️", name: "Ассасин",         desc: "Удар из тени" },
+  { emoji: "🛡️", name: "Паладин",         desc: "Свет и честь" },
+  { emoji: "💀", name: "Некромант",       desc: "Повелитель мёртвых" },
+  { emoji: "🔥", name: "Пиромант",        desc: "Всё горит" },
+  { emoji: "❄️", name: "Криомант",        desc: "Абсолютный холод" },
+  { emoji: "🌩️", name: "Электромант",     desc: "Гроза во плоти" },
+  { emoji: "💚", name: "Друид",           desc: "Голос природы" },
+  { emoji: "🎭", name: "Бард",            desc: "Сила в словах" },
+  { emoji: "🐉", name: "Дракон-рыцарь",   desc: "Наездник крылатых" },
+  { emoji: "🧪", name: "Алхимик",         desc: "Всё в одном флаконе" },
+  { emoji: "👊", name: "Монах",           desc: "Тело — оружие" },
+  { emoji: "🔮", name: "Оракул",          desc: "Видит будущее" },
+  { emoji: "🩸", name: "Кровавый маг",    desc: "Жизнь как топливо" },
+  { emoji: "⚡", name: "Берсерк",         desc: "Ярость без границ" },
+  { emoji: "🐾", name: "Зверолов",        desc: "Друг любого зверя" },
+];
+
+const levels = [
+  { emoji: "🪨", name: "Плохой",           rarity: "common",    color: "#9e9e9e", power: 10 },
+  { emoji: "🌱", name: "Слабый",           rarity: "common",    color: "#9e9e9e", power: 20 },
+  { emoji: "🔹", name: "Нормальный",       rarity: "uncommon",  color: "#4ade80", power: 35 },
+  { emoji: "🔷", name: "Хороший",          rarity: "rare",      color: "#60a5fa", power: 50 },
+  { emoji: "💎", name: "Отличный",         rarity: "rare",      color: "#60a5fa", power: 60 },
+  { emoji: "🌟", name: "Эпический",        rarity: "epic",      color: "#c084fc", power: 75 },
+  { emoji: "👑", name: "Легендарный",      rarity: "legendary", color: "#ffb800", power: 88 },
+  { emoji: "🔥", name: "Божественный",     rarity: "divine",    color: "#ff5e5e", power: 100 },
+];
+
+const traits = [
+  { emoji: "😇", name: "Хороший",    align: "Добрый" },
+  { emoji: "😈", name: "Плохой",     align: "Злой" },
+  { emoji: "🦉", name: "Мудрый",     align: "Нейтральный" },
+  { emoji: "🤪", name: "Безумный",   align: "Хаотичный" },
+  { emoji: "😐", name: "Спокойный",  align: "Нейтральный" },
+  { emoji: "😤", name: "Вспыльчивый",align: "Хаотичный" },
+  { emoji: "🕵️", name: "Хитрый",     align: "Злой" },
+  { emoji: "🤝", name: "Верный",     align: "Добрый" },
+  { emoji: "💔", name: "Одинокий",   align: "Нейтральный" },
+  { emoji: "🌈", name: "Мечтатель",  align: "Добрый" },
+  { emoji: "🐍", name: "Коварный",   align: "Злой" },
+  { emoji: "⚖️", name: "Справедливый",align: "Законопослушный" },
+];
+
+const weapons = [
+  { emoji: "🗡️", name: "Клинок Теней" },
+  { emoji: "🏹", name: "Лук Бури" },
+  { emoji: "🔱", name: "Трезубец Глубин" },
+  { emoji: "🪄", name: "Посох Забвения" },
+  { emoji: "⚔️", name: "Двуручный меч" },
+  { emoji: "🛡️", name: "Щит Рассвета" },
+  { emoji: "🪓", name: "Топор Ярости" },
+  { emoji: "🔮", name: "Сфера Пророчеств" },
+  { emoji: "📿", name: "Чётки Святых" },
+  { emoji: "🦴", name: "Костяной жезл" },
+  { emoji: "💍", name: "Кольцо Власти" },
+  { emoji: "🏺", name: "Кувшин Бесконечности" },
+];
+
+const pets = [
+  { emoji: "🐺", name: "Волк" },
+  { emoji: "🐉", name: "Дракончик" },
+  { emoji: "🦉", name: "Сова" },
+  { emoji: "🐈‍⬛", name: "Чёрный кот" },
+  { emoji: "🦅", name: "Ястреб" },
+  { emoji: "🐍", name: "Змея" },
+  { emoji: "🕷️", name: "Паук" },
+  { emoji: "🦊", name: "Лис" },
+  { emoji: "🐸", name: "Жаба" },
+  { emoji: "🐲", name: "Вайверн" },
+  { emoji: "🦇", name: "Летучая мышь" },
+  { emoji: "🐢", name: "Черепаха" },
+];
+
+const realms = [
+  { emoji: "🏔️", name: "Ледяные Пики" },
+  { emoji: "🌋", name: "Огненные Пустоши" },
+  { emoji: "🌊", name: "Затонувший Город" },
+  { emoji: "🌲", name: "Изумрудный Лес" },
+  { emoji: "🏰", name: "Цитадель Света" },
+  { emoji: "🌑", name: "Подземелья Мрака" },
+  { emoji: "🏜️", name: "Пески Вечности" },
+  { emoji: "☁️", name: "Небесные Острова" },
+  { emoji: "🌌", name: "Звёздная Бездна" },
+  { emoji: "🕳️", name: "Разлом Хаоса" },
+  { emoji: "🧊", name: "Вечная Мерзлота" },
+  { emoji: "🌺", name: "Сады Фей" },
+];
+
+const destinies = [
+  { emoji: "👑", name: "Стать королём" },
+  { emoji: "🏆", name: "Победить в великой войне" },
+  { emoji: "💀", name: "Умереть молодым" },
+  { emoji: "🌍", name: "Спасти мир" },
+  { emoji: "🔥", name: "Уничтожить мир" },
+  { emoji: "💎", name: "Найти древний артефакт" },
+  { emoji: "🐉", name: "Приручить дракона" },
+  { emoji: "🤝", name: "Объединить народы" },
+  { emoji: "🕊️", name: "Жить в мире и покое" },
+  { emoji: "🌑", name: "Стать тёмным владыкой" },
+  { emoji: "🔮", name: "Открыть портал в иной мир" },
+  { emoji: "🌟", name: "Вознестись в боги" },
+];
+
+const rarities = [
+  { emoji: "⚪", name: "Обычный",      cls: "rarity-common" },
+  { emoji: "🟢", name: "Необычный",    cls: "rarity-uncommon" },
+  { emoji: "🔵", name: "Редкий",       cls: "rarity-rare" },
+  { emoji: "🟣", name: "Эпический",    cls: "rarity-epic" },
+  { emoji: "🟡", name: "Легендарный",  cls: "rarity-legendary" },
+  { emoji: "🔴", name: "Божественный", cls: "rarity-divine" },
+];
+
+const wheel    = document.getElementById('wheel');
+const spinBtn  = document.getElementById('spinBtn');
+const card     = document.getElementById('resultCard');
+const nameEl   = document.getElementById('charName');
+const statsEl  = document.getElementById('statsGrid');
+const powerFill= document.getElementById('powerFill');
+const powerText= document.getElementById('powerText');
+
+let rotation = 0;
+let spinning = false;
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function spin() {
+  if (spinning) return;
+  spinning = true;
+  spinBtn.disabled = true;
+  card.classList.remove('show');
+
+  const extra = 1800 + Math.random() * 1800;
+  rotation += extra;
+  wheel.style.transform = `rotate(${rotation}deg)`;
+  wheel.classList.add('spinning');
+
+  setTimeout(() => {
+    wheel.classList.remove('spinning');
+    wheel.style.transition = 'none';
+    rotation = rotation % 360;
+    wheel.style.transform = `rotate(${rotation}deg)`;
+    requestAnimationFrame(() => {
+      wheel.style.transition = '';
+    });
+
+    generateCharacter();
+    spinning = false;
+    spinBtn.disabled = false;
+  }, 4100);
+}
+
+function generateCharacter() {
+  const race    = rand(races);
+  const ability = rand(abilities);
+  const level   = rand(levels);
+  const trait   = rand(traits);
+  const weapon  = rand(weapons);
+  const pet     = rand(pets);
+  const realm   = rand(realms);
+  const destiny = rand(destinies);
+  const rarity  = rand(rarities);
+
+  nameEl.textContent = `${race.emoji} ${race.name} ${ability.emoji} ${ability.name}`;
+  nameEl.style.animation = 'none';
+  void nameEl.offsetWidth;
+  nameEl.style.animation = 'fadeUp 0.6s ease';
+
+  const items = [
+    { label: "1. Раса",              emoji: race.emoji,    value: `${race.name} — ${race.desc}` },
+    { label: "2. Способность",       emoji: ability.emoji, value: `${ability.name} — ${ability.desc}` },
+    { label: "3. Уровень силы",      emoji: level.emoji,   value: level.name, color: level.color },
+    { label: "4. Характер",          emoji: trait.emoji,   value: `${trait.name} (${trait.align})` },
+    { label: "5. Оружие / Артефакт", emoji: weapon.emoji,  value: weapon.name },
+    { label: "6. Питомец / Спутник", emoji: pet.emoji,     value: pet.name },
+    { label: "7. Мир / Локация",     emoji: realm.emoji,   value: realm.name },
+    { label: "8. Судьба",            emoji: destiny.emoji, value: destiny.name },
+    { label: "9. Редкость",          emoji: rarity.emoji,  value: rarity.name, cls: rarity.cls },
+  ];
+
+  statsEl.innerHTML = items.map((it, i) => {
+    const colorStyle = it.color ? `style="color:${it.color};text-shadow:0 0 10px ${it.color}66"` : '';
+    const cls = it.cls ? ` ${it.cls}` : '';
+    return `
+      <div class="stat-item" style="animation-delay:${i * 0.06}s">
+        <div class="stat-label">${it.label}</div>
+        <div class="stat-value${cls}" ${colorStyle}>
+          <span class="emoji">${it.emoji}</span>${it.value}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const rarityBonus = rarities.indexOf(rarity) * 4;
+  const totalPower = Math.min(100, level.power + rarityBonus);
+
+  powerFill.style.width = '0%';
+  powerText.textContent = totalPower + '%';
+
+  card.classList.add('show');
+
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      powerFill.style.width = totalPower + '%';
+    }, 100);
+  });
+
+  let current = 0;
+  const step = Math.max(1, Math.round(totalPower / 30));
+  const timer = setInterval(() => {
+    current += step;
+    if (current >= totalPower) {
+      current = totalPower;
+      clearInterval(timer);
+    }
+    powerText.textContent = current + '%';
+  }, 40);
+}
+
+spinBtn.addEventListener('click', spin);
+</script>
+</body>
+</html>
